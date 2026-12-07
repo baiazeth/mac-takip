@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release etiketi (örn: v1.0.0)"
+        description: "Release etiketi (örn: v2.0.0)"
         required: false
-        default: "v1.0.0"
+        default: "v2.0.0"
       create_release:
         description: "GitHub Release oluştur ve APK ekle"
         type: boolean
@@ -104,12 +104,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          name: MAC Takip ${{ inputs.release_tag || github.ref_name }}
+          name: Maç Takip ${{ inputs.release_tag || github.ref_name }}
           generate_release_notes: true
           body: |
-            ## MAC Takip
+            ## Maç Takip
 
-            Wi-Fi ağındaki cihazları MAC adresleriyle tarayan, takip eden ve bilinmeyen cihazları bildiren Android uygulaması.
+            Süper Lig ve Avrupa liglerinden canlı skorlar, puan durumu, fikstür ve favori takım uyarıları sunan Android uygulaması.
 
             ### İndir ve kur
             Telefonuna uygun APK dosyasını indir:
@@ -119,9 +119,9 @@ jobs:
             APK'yı indirdikten sonra dosyaya dokunup **"Bilinmeyen kaynaklardan kuruluma izin ver"** diyerek kurulumu tamamla.
 
             ### Özellikler
-            - Wi-Fi ağ taraması: IP, MAC, üretici ve çevrimiçi durumu ile cihaz listesi
-            - Yeni/bilinmeyen cihaz tespitinde geçmiş kaydı ve bildirim
-            - Cihazlara özel ad verme, güvenilir işaretleme, takip listesi
-            - MAC adresi sorgulama (üretici/OUI, tür bilgisi)
-            - Olay geçmişi ve tarama sonuçlarını kopyalama
+            - Canlı skorlar: Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, Şampiyonlar Ligi, Avrupa Ligi ve Konferans Ligi
+            - Lig bazında puan durumu, fikstür (7 gün) ve sonuçlar (7 gün)
+            - Maç detayı: goller, kartlar, istatistikler, stadyum bilgisi
+            - Takım takip etme: yıldızla favorile, yaklaşan maçlarını ve gol / maç başı-bitış uyarılarını al
+            - Tarih seçici ile geçmiş ve gelecek maçlar
           files: dist/*.apk

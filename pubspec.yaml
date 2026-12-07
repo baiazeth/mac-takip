@@ -1,7 +1,7 @@
-name: mac_takip
-description: "MAC Takip - Wi-Fi ağındaki cihazları MAC adresleriyle tarayan, takip eden ve bilinmeyen cihazları bildiren uygulama."
+name: mactakip
+description: "Maç Takip - Süper Lig ve Avrupa liglerinden canlı skorlar, puan durumu, fikstür ve favori takım uyarıları."
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

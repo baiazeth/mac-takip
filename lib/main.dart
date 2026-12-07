@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'espn_api.dart';
 import 'native_bridge.dart';
-import 'screens/devices_screen.dart';
-import 'screens/history_screen.dart';
-import 'screens/scan_screen.dart';
+import 'screens/favorites_screen.dart';
+import 'screens/leagues_screen.dart';
+import 'screens/matches_screen.dart';
 import 'screens/tools_screen.dart';
 
 void main() {
@@ -25,7 +26,7 @@ class _MacTakipAppState extends State<MacTakipApp> {
   @override
   void initState() {
     super.initState();
-    _state = AppState(NativeBridge());
+    _state = AppState(NativeBridge(), EspnApi());
     _state.load();
   }
 
@@ -38,54 +39,69 @@ class _MacTakipAppState extends State<MacTakipApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MAC Takip',
+      title: 'Maç Takip',
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
       darkTheme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0D9488),
+          seedColor: const Color(0xFF16A34A),
           brightness: Brightness.dark,
         ),
       ),
       home: ListenableBuilder(
         listenable: _state,
         builder: (context, _) {
-          final wifi = _state.wifi;
           return Scaffold(
             appBar: AppBar(
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              title: Row(
                 children: [
-                  const Text('MAC Takip'),
-                  Text(
-                    wifi.ssid.isNotEmpty
-                        ? wifi.ssid
-                        : (wifi.isConnected ? 'Wi-Fi bağlı' : 'Wi-Fi bağlı değil'),
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
+                  const Icon(Icons.sports_soccer),
+                  const SizedBox(width: 8),
+                  const Text('Maç Takip'),
+                  if (_state.liveCount > 0) ...[
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'CANLI ${_state.liveCount}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               actions: [
                 IconButton(
-                  tooltip: 'Ağı tara',
-                  icon: _state.isScanning
+                  tooltip: 'Yenile',
+                  icon: _state.isLoadingMatches
                       ? const SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.radar),
-                  onPressed: _state.isScanning ? null : () => _state.runScan(),
+                      : const Icon(Icons.refresh),
+                  onPressed: _state.isLoadingMatches
+                      ? null
+                      : () => _state.refreshMatches(),
                 ),
               ],
             ),
             body: IndexedStack(
               index: _selectedIndex,
               children: [
-                ScanScreen(state: _state),
-                DevicesScreen(state: _state),
-                HistoryScreen(state: _state),
+                MatchesScreen(state: _state),
+                LeaguesScreen(state: _state),
+                FavoritesScreen(state: _state),
                 ToolsScreen(state: _state),
               ],
             ),
@@ -93,31 +109,30 @@ class _MacTakipAppState extends State<MacTakipApp> {
               selectedIndex: _selectedIndex,
               onDestinationSelected: (index) {
                 setState(() => _selectedIndex = index);
+                if (index == 2) {
+                  _state.refreshUpcomingFavorites();
+                }
               },
-              destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.radar_outlined),
-                  selectedIcon: Icon(Icons.radar),
-                  label: 'Tarama',
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.sports_soccer_outlined),
+                  selectedIcon: Icon(Icons.sports_soccer),
+                  label: 'Maçlar',
                 ),
                 NavigationDestination(
-                  icon: const Icon(Icons.devices_outlined),
-                  selectedIcon: const Icon(Icons.devices),
-                  label: 'Cihazlarım',
-                  // Bilinmeyen cihaz sayısını rozet olarak göster
-                  tooltip: _state.unknownCount > 0
-                      ? '${_state.unknownCount} bilinmeyen cihaz'
-                      : 'Cihazlarım',
+                  icon: Icon(Icons.leaderboard_outlined),
+                  selectedIcon: Icon(Icons.leaderboard),
+                  label: 'Ligler',
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.history_outlined),
-                  selectedIcon: Icon(Icons.history),
-                  label: 'Geçmiş',
+                NavigationDestination(
+                  icon: Icon(Icons.star_outline),
+                  selectedIcon: Icon(Icons.star),
+                  label: 'Takip',
                 ),
-                const NavigationDestination(
+                NavigationDestination(
                   icon: Icon(Icons.tune_outlined),
                   selectedIcon: Icon(Icons.tune),
-                  label: 'Araçlar',
+                  label: 'Ayarlar',
                 ),
               ],
             ),

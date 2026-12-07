@@ -1,297 +1,449 @@
-import 'mac_utils.dart';
-import 'oui.dart';
+/// Futbol veri modelleri ve lig tanımları.
 
-/// Ağda görülen / kaydedilen bir cihaz kaydı.
-class DeviceRecord {
-  /// Kanonik MAC adresi (AA:BB:...). MAC bilinmiyorsa boş string.
-  String mac;
+/// Desteklenen ligler (ESPN lig kodlarıyla).
+class LeagueDef {
+  final String code;
+  final String name;
+  final String country;
 
-  /// Son bilinen IP adresi.
-  String ip;
+  const LeagueDef(this.code, this.name, this.country);
+}
 
-  /// Ters DNS ile bulunan ana makine adı (varsa).
-  String hostname;
+const List<LeagueDef> kLeagues = [
+  LeagueDef('tur.1', 'Süper Lig', 'Türkiye'),
+  LeagueDef('eng.1', 'Premier Lig', 'İngiltere'),
+  LeagueDef('esp.1', 'La Liga', 'İspanya'),
+  LeagueDef('ita.1', 'Serie A', 'İtalya'),
+  LeagueDef('ger.1', 'Bundesliga', 'Almanya'),
+  LeagueDef('fra.1', 'Ligue 1', 'Fransa'),
+  LeagueDef('uefa.champions', 'Şampiyonlar Ligi', 'Avrupa'),
+  LeagueDef('uefa.europa', 'Avrupa Ligi', 'Avrupa'),
+  LeagueDef('uefa.europa.conf', 'Konferans Ligi', 'Avrupa'),
+  LeagueDef('ned.1', 'Eredivisie', 'Hollanda'),
+  LeagueDef('por.1', 'Primeira Liga', 'Portekiz'),
+  LeagueDef('bel.1', 'Pro League', 'Belçika'),
+  LeagueDef('sco.1', 'Premiership', 'İskoçya'),
+  LeagueDef('gre.1', 'Süper Lig', 'Yunanistan'),
+  LeagueDef('fifa.world', 'Dünya Kupası', 'Uluslararası'),
+];
 
-  /// Kullanıcının verdiği özel ad (örn. "Salon TV").
-  String name;
-
-  /// Kullanıcı bu cihazı güvenilir olarak işaretledi.
-  bool trusted;
-
-  /// Kullanıcı bu cihazı takip listesine aldı.
-  bool tracked;
-
-  /// Kullanıcı cihazı MAC adresiyle elle ekledi.
-  bool manual;
-
-  /// Bu cihaz telefonun kendisi.
-  bool isSelf;
-
-  /// Bu cihaz ağ geçidi (modem/router).
-  bool isGateway;
-
-  /// Son taramada çevrimiçi görüldü mü?
-  bool online;
-
-  DateTime firstSeen;
-  DateTime lastSeen;
-  int timesSeen;
-
-  DeviceRecord({
-    required this.mac,
-    this.ip = '',
-    this.hostname = '',
-    this.name = '',
-    this.trusted = false,
-    this.tracked = false,
-    this.manual = false,
-    this.isSelf = false,
-    this.isGateway = false,
-    this.online = false,
-    DateTime? firstSeen,
-    DateTime? lastSeen,
-    this.timesSeen = 0,
-  })  : firstSeen = firstSeen ?? DateTime.now(),
-        lastSeen = lastSeen ?? DateTime.now();
-
-  /// Depolama anahtarı: MAC varsa MAC, yoksa IP tabanlı geçici anahtar.
-  String get key => mac.isNotEmpty ? mac : 'ip:$ip';
-
-  String get vendor => vendorForMac(mac) ?? '';
-
-  String get deviceType => deviceTypeFor(vendor, hostname);
-
-  /// Listede gösterilecek ad: özel ad > hostname > üretici > MAC/IP.
-  String get displayName {
-    if (name.trim().isNotEmpty) return name.trim();
-    if (hostname.trim().isNotEmpty && hostname.trim() != ip) return hostname.trim();
-    if (vendor.isNotEmpty) return vendor;
-    if (mac.isNotEmpty) return mac;
-    if (ip.isNotEmpty) return ip;
-    return 'Bilinmeyen cihaz';
+LeagueDef leagueByCode(String code) {
+  for (final league in kLeagues) {
+    if (league.code == code) return league;
   }
+  return LeagueDef(code, code, '');
+}
 
-  /// Bilinmeyen cihaz: hiç güvenilmemiş, takip edilmiyor, kendisi/ağ geçidi değil.
-  bool get isUnknown => !trusted && !tracked && !manual && !isSelf && !isGateway;
+/// Takım bilgisi.
+class TeamRef {
+  final String id;
+  final String name;
+  final String shortName;
+  final String abbreviation;
+  final String logoUrl;
 
-  /// Cihazın MAC adresi Android gizliliği nedeniyle rastgele mi?
-  bool get macLooksRandom {
-    if (mac.isEmpty) return false;
-    final c = classifyMac(mac);
-    return c.isLocallyAdministered && vendorForMac(mac) == null && !isSelf && !isGateway;
-  }
+  const TeamRef({
+    required this.id,
+    required this.name,
+    this.shortName = '',
+    this.abbreviation = '',
+    this.logoUrl = '',
+  });
 
-  DeviceRecord copyWith({
-    String? mac,
-    String? ip,
-    String? hostname,
-    String? name,
-    bool? trusted,
-    bool? tracked,
-    bool? manual,
-    bool? isSelf,
-    bool? isGateway,
-    bool? online,
-    DateTime? firstSeen,
-    DateTime? lastSeen,
-    int? timesSeen,
-  }) {
-    return DeviceRecord(
-      mac: mac ?? this.mac,
-      ip: ip ?? this.ip,
-      hostname: hostname ?? this.hostname,
-      name: name ?? this.name,
-      trusted: trusted ?? this.trusted,
-      tracked: tracked ?? this.tracked,
-      manual: manual ?? this.manual,
-      isSelf: isSelf ?? this.isSelf,
-      isGateway: isGateway ?? this.isGateway,
-      online: online ?? this.online,
-      firstSeen: firstSeen ?? this.firstSeen,
-      lastSeen: lastSeen ?? this.lastSeen,
-      timesSeen: timesSeen ?? this.timesSeen,
-    );
-  }
+  String get displayName => name.isNotEmpty ? name : shortName;
 
   Map<String, dynamic> toJson() => {
-        'mac': mac,
-        'ip': ip,
-        'hostname': hostname,
+        'id': id,
         'name': name,
-        'trusted': trusted,
-        'tracked': tracked,
-        'manual': manual,
-        'isSelf': isSelf,
-        'isGateway': isGateway,
-        'online': online,
-        'firstSeen': firstSeen.toIso8601String(),
-        'lastSeen': lastSeen.toIso8601String(),
-        'timesSeen': timesSeen,
+        'shortName': shortName,
+        'abbreviation': abbreviation,
+        'logoUrl': logoUrl,
       };
 
-  factory DeviceRecord.fromJson(Map<String, dynamic> json) {
-    DateTime parseDate(dynamic value) {
-      if (value is String) {
-        final parsed = DateTime.tryParse(value);
-        if (parsed != null) return parsed;
-      }
-      return DateTime.now();
-    }
-
-    return DeviceRecord(
-      mac: (json['mac'] as String? ?? ''),
-      ip: json['ip'] as String? ?? '',
-      hostname: json['hostname'] as String? ?? '',
+  factory TeamRef.fromJson(Map<String, dynamic> json) {
+    return TeamRef(
+      id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
-      trusted: json['trusted'] as bool? ?? false,
-      tracked: json['tracked'] as bool? ?? false,
-      manual: json['manual'] as bool? ?? false,
-      isSelf: json['isSelf'] as bool? ?? false,
-      isGateway: json['isGateway'] as bool? ?? false,
-      online: json['online'] as bool? ?? false,
-      firstSeen: parseDate(json['firstSeen']),
-      lastSeen: parseDate(json['lastSeen']),
-      timesSeen: json['timesSeen'] as int? ?? 0,
+      shortName: json['shortName'] as String? ?? '',
+      abbreviation: json['abbreviation'] as String? ?? '',
+      logoUrl: json['logoUrl'] as String? ?? '',
     );
   }
 }
 
-/// Geçmiş (olay) kaydı.
-class TrackEvent {
+/// Bir maçtaki takım tarafı (ev sahibi / deplasman).
+class Competitor {
+  final TeamRef team;
+  final int? score;
+  final bool isWinner;
+  final String form; // örn. "WWDLW"
+
+  const Competitor({
+    required this.team,
+    this.score,
+    this.isWinner = false,
+    this.form = '',
+  });
+}
+
+/// Maç olayı (gol, kart, penaltı vb.)
+class MatchIncident {
+  final String kind; // goal, penaltyGoal, ownGoal, yellowCard, redCard
+  final String minute;
+  final String teamId;
+  final String athleteName;
+  final String detail; // ham açıklama (varsa)
+
+  const MatchIncident({
+    required this.kind,
+    required this.minute,
+    required this.teamId,
+    this.athleteName = '',
+    this.detail = '',
+  });
+
+  bool get isGoal =>
+      kind == 'goal' || kind == 'penaltyGoal' || kind == 'ownGoal';
+}
+
+/// Tek maç kaydı.
+class MatchEvent {
   final String id;
-  final String kind; // appeared, disappeared, unknown, scan, manual, removed, trusted
+  final LeagueDef league;
+  final DateTime date; // yerel saat
+  final String statusState; // pre, in, post
+  final String statusDetail; // "81'", "Halftime", "Full Time", ...
+  final String statusShortDetail;
+  final String displayClock;
+  final bool completed;
+  final String venue;
+  final String city;
+  final Competitor home;
+  final Competitor away;
+  final List<MatchIncident> incidents;
+
+  const MatchEvent({
+    required this.id,
+    required this.league,
+    required this.date,
+    required this.statusState,
+    this.statusDetail = '',
+    this.statusShortDetail = '',
+    this.displayClock = '',
+    this.completed = false,
+    this.venue = '',
+    this.city = '',
+    required this.home,
+    required this.away,
+    this.incidents = const [],
+  });
+
+  bool get isLive => statusState == 'in';
+  bool get isFinished => statusState == 'post' || completed;
+  bool get isScheduled => statusState == 'pre';
+
+  bool get isHalftime {
+    final text = '${statusDetail} ${statusShortDetail}'.toLowerCase();
+    return text.contains('halftime') || text.contains('half time');
+  }
+
+  /// Durum etiketi (Türkçe).
+  String get statusLabel {
+    if (isHalftime) return 'Devre Arası';
+    if (statusState == 'in') {
+      if (statusShortDetail.isNotEmpty) return statusShortDetail;
+      if (displayClock.isNotEmpty) return displayClock;
+      return statusDetail;
+    }
+    if (isFinished) return 'MS';
+    final lower = statusDetail.toLowerCase();
+    if (lower.contains('postponed')) return 'Ertelendi';
+    if (lower.contains('cancel')) return 'İptal';
+    if (lower.contains('suspended')) return 'Durduruldu';
+    if (statusDetail.isNotEmpty) return statusDetail;
+    return '';
+  }
+
+  bool involvesTeam(String teamId) =>
+      home.team.id == teamId || away.team.id == teamId;
+
+  String get scoreText {
+    if (isScheduled) return '';
+    return '${home.score ?? 0} - ${away.score ?? 0}';
+  }
+
+  List<MatchIncident> goalsForTeam(String teamId) =>
+      incidents.where((i) => i.isGoal && i.teamId == teamId).toList();
+
+  /// Skorun anlık görüntüsü (gol algılama için).
+  ScoreSnapshot get snapshot => ScoreSnapshot(
+        homeScore: home.score ?? 0,
+        awayScore: away.score ?? 0,
+        state: statusState,
+      );
+}
+
+/// Bir maçın belirli andaki skoru.
+class ScoreSnapshot {
+  final int homeScore;
+  final int awayScore;
+  final String state;
+
+  const ScoreSnapshot({
+    required this.homeScore,
+    required this.awayScore,
+    required this.state,
+  });
+}
+
+/// Bir maç istatistiği satırı (ev sahibi - deplasman).
+class MatchStatLine {
+  final String name; // possessionPct, totalShots, ...
+  final String label; // "Possession", "SHOTS", ...
+  final String homeValue;
+  final String awayValue;
+
+  const MatchStatLine({
+    required this.name,
+    required this.label,
+    required this.homeValue,
+    required this.awayValue,
+  });
+
+  double? get homeNumber => double.tryParse(homeValue);
+  double? get awayNumber => double.tryParse(awayValue);
+}
+
+/// Geçmiş karşılaşma (ikili averaj) kaydı.
+class HeadToHeadGame {
+  final String dateText;
+  final String label; // örn. "Galatasaray - Fenerbahçe" veya rakip adı
+  final String scoreText;
+
+  const HeadToHeadGame({
+    this.dateText = '',
+    this.label = '',
+    required this.scoreText,
+  });
+}
+
+/// Maç detay sayfası verisi.
+class MatchDetail {
+  final MatchEvent match;
+  final List<MatchIncident> incidents;
+  final List<MatchStatLine> stats;
+  final String venue;
+  final String city;
+  final String referee;
+  final List<HeadToHeadGame> headToHead;
+
+  const MatchDetail({
+    required this.match,
+    this.incidents = const [],
+    this.stats = const [],
+    this.venue = '',
+    this.city = '',
+    this.referee = '',
+    this.headToHead = const [],
+  });
+}
+
+/// Puan durumu satırı.
+class StandingRow {
+  final int rank;
+  final TeamRef team;
+  final int played;
+  final int won;
+  final int drawn;
+  final int lost;
+  final int goalsFor;
+  final int goalsAgainst;
+  final int goalDiff;
+  final int points;
+  final String group; // grup aşamasındaki ligler için (A, B, ...)
+  final String note; // örn. "Champions League"
+  final String noteColor; // örn. "#81D6AC"
+
+  const StandingRow({
+    required this.rank,
+    required this.team,
+    this.played = 0,
+    this.won = 0,
+    this.drawn = 0,
+    this.lost = 0,
+    this.goalsFor = 0,
+    this.goalsAgainst = 0,
+    this.goalDiff = 0,
+    this.points = 0,
+    this.group = '',
+    this.note = '',
+    this.noteColor = '',
+  });
+}
+
+/// Takip edilen (favori) takım.
+class FavoriteTeam {
+  final String id;
+  final String name;
+  final String abbreviation;
+  final String logoUrl;
+  final String leagueCode;
+  final String leagueName;
+
+  const FavoriteTeam({
+    required this.id,
+    required this.name,
+    this.abbreviation = '',
+    this.logoUrl = '',
+    this.leagueCode = '',
+    this.leagueName = '',
+  });
+
+  TeamRef toTeamRef() => TeamRef(
+        id: id,
+        name: name,
+        abbreviation: abbreviation,
+        logoUrl: logoUrl,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'abbreviation': abbreviation,
+        'logoUrl': logoUrl,
+        'leagueCode': leagueCode,
+        'leagueName': leagueName,
+      };
+
+  factory FavoriteTeam.fromJson(Map<String, dynamic> json) {
+    return FavoriteTeam(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      abbreviation: json['abbreviation'] as String? ?? '',
+      logoUrl: json['logoUrl'] as String? ?? '',
+      leagueCode: json['leagueCode'] as String? ?? '',
+      leagueName: json['leagueName'] as String? ?? '',
+    );
+  }
+
+  factory FavoriteTeam.fromTeam(TeamRef team, LeagueDef league) {
+    return FavoriteTeam(
+      id: team.id,
+      name: team.displayName,
+      abbreviation: team.abbreviation,
+      logoUrl: team.logoUrl,
+      leagueCode: league.code,
+      leagueName: league.name,
+    );
+  }
+}
+
+/// Uyarı geçmişi kaydı (gol / başlangıç / bitiş).
+class AlertEvent {
+  final String id;
+  final String kind; // goal, kickoff, fulltime
+  final String title;
   final String message;
-  final String mac;
-  final String ip;
   final DateTime time;
 
-  const TrackEvent({
+  const AlertEvent({
     required this.id,
     required this.kind,
+    required this.title,
     required this.message,
-    this.mac = '',
-    this.ip = '',
     required this.time,
   });
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'kind': kind,
+        'title': title,
         'message': message,
-        'mac': mac,
-        'ip': ip,
         'time': time.toIso8601String(),
       };
 
-  factory TrackEvent.fromJson(Map<String, dynamic> json) {
-    return TrackEvent(
+  factory AlertEvent.fromJson(Map<String, dynamic> json) {
+    return AlertEvent(
       id: json['id'] as String? ?? '',
-      kind: json['kind'] as String? ?? 'scan',
+      kind: json['kind'] as String? ?? 'goal',
+      title: json['title'] as String? ?? '',
       message: json['message'] as String? ?? '',
-      mac: json['mac'] as String? ?? '',
-      ip: json['ip'] as String? ?? '',
       time: DateTime.tryParse(json['time'] as String? ?? '') ?? DateTime.now(),
-    );
-  }
-}
-
-/// Telefonun bağlı olduğu Wi-Fi ağı bilgisi.
-class WifiInfo {
-  final String ssid;
-  final String ip;
-  final String gateway;
-  final String netmask;
-  final int prefixLength;
-  final String mac;
-  final String dns;
-
-  const WifiInfo({
-    this.ssid = '',
-    this.ip = '',
-    this.gateway = '',
-    this.netmask = '',
-    this.prefixLength = 24,
-    this.mac = '',
-    this.dns = '',
-  });
-
-  bool get isConnected => ip.isNotEmpty;
-
-  /// Taranacak ağın ilk 3 octet'i. IP yoksa varsayılan 192.168.1.
-  String get scanBase {
-    final base = networkBaseOf(ip);
-    return base ?? '192.168.1.';
-  }
-
-  String get subnetText {
-    if (!isConnected) return 'Wi-Fi bağlı değil';
-    if (prefixLength > 0 && prefixLength < 32) {
-      return '$ip /$prefixLength';
-    }
-    return ip;
-  }
-
-  /// Android'in gizlediği sahte MAC mi?
-  bool get macIsPlaceholder => isAndroidPlaceholderMac(mac);
-
-  WifiInfo copyWith({
-    String? ssid,
-    String? ip,
-    String? gateway,
-    String? netmask,
-    int? prefixLength,
-    String? mac,
-    String? dns,
-  }) {
-    return WifiInfo(
-      ssid: ssid ?? this.ssid,
-      ip: ip ?? this.ip,
-      gateway: gateway ?? this.gateway,
-      netmask: netmask ?? this.netmask,
-      prefixLength: prefixLength ?? this.prefixLength,
-      mac: mac ?? this.mac,
-      dns: dns ?? this.dns,
     );
   }
 }
 
 /// Uygulama ayarları.
 class AppSettings {
-  /// Yeni/bilinmeyen cihaz göründüğünde uyarı üret.
-  bool alertUnknown;
+  /// Gol olduğunda uyarı ver.
+  bool goalAlerts;
 
-  /// Sistem bildirimi gönder (izin varsa).
+  /// Maç başı/bitişinde uyarı ver (sadece favori takımlar için).
+  bool kickoffAlerts;
+
+  /// Uyarıları sadece favori takımların maçlarında göster.
+  bool favoriteOnly;
+
+  /// Sistem bildirimi gönder.
   bool notificationsEnabled;
 
-  /// Uygulama açılışında Wi-Fi bilgisini otomatik yenile (tarama yapma).
-  bool refreshOnOpen;
+  /// Canlı skor yenileme aralığı (saniye).
+  int refreshSeconds;
 
   AppSettings({
-    this.alertUnknown = true,
+    this.goalAlerts = true,
+    this.kickoffAlerts = true,
+    this.favoriteOnly = false,
     this.notificationsEnabled = true,
-    this.refreshOnOpen = true,
+    this.refreshSeconds = 60,
   });
 
+  AppSettings copyWith({
+    bool? goalAlerts,
+    bool? kickoffAlerts,
+    bool? favoriteOnly,
+    bool? notificationsEnabled,
+    int? refreshSeconds,
+  }) {
+    return AppSettings(
+      goalAlerts: goalAlerts ?? this.goalAlerts,
+      kickoffAlerts: kickoffAlerts ?? this.kickoffAlerts,
+      favoriteOnly: favoriteOnly ?? this.favoriteOnly,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      refreshSeconds: refreshSeconds ?? this.refreshSeconds,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
-        'alertUnknown': alertUnknown,
+        'goalAlerts': goalAlerts,
+        'kickoffAlerts': kickoffAlerts,
+        'favoriteOnly': favoriteOnly,
         'notificationsEnabled': notificationsEnabled,
-        'refreshOnOpen': refreshOnOpen,
+        'refreshSeconds': refreshSeconds,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     return AppSettings(
-      alertUnknown: json['alertUnknown'] as bool? ?? true,
+      goalAlerts: json['goalAlerts'] as bool? ?? true,
+      kickoffAlerts: json['kickoffAlerts'] as bool? ?? true,
+      favoriteOnly: json['favoriteOnly'] as bool? ?? false,
       notificationsEnabled: json['notificationsEnabled'] as bool? ?? true,
-      refreshOnOpen: json['refreshOnOpen'] as bool? ?? true,
+      refreshSeconds: (json['refreshSeconds'] as num?)?.toInt() ?? 60,
     );
   }
 }
 
-/// Tek bir tarama sonucunda bulunan cihaz (native taraftan gelir).
-class ScannedDevice {
-  final String ip;
-  final String mac; // bilinmiyorsa ''
-  final String hostname;
+/// Skor değişiminden üretilen tek uyarı.
+class GoalAlert {
+  final String kind; // goal, kickoff, fulltime
+  final MatchEvent match;
+  final String title;
+  final String message;
 
-  const ScannedDevice({required this.ip, this.mac = '', this.hostname = ''});
+  const GoalAlert({
+    required this.kind,
+    required this.match,
+    required this.title,
+    required this.message,
+  });
 }
