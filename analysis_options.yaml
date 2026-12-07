@@ -1,0 +1,9 @@
+# Analiz seçenekleri. flutter_lints paketi kullanılmıyor (harici bağımlılık yok).
+analyzer:
+  errors:
+    unused_import: warning
+    unused_local_variable: warning
+linter:
+  rules:
+    - prefer_const_constructors
+    - prefer_const_literals_to_create_immutables
