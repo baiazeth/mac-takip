@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../date_tr.dart';
-import '../models.dart';
 import '../widgets.dart';
 import 'match_detail_screen.dart';
 
