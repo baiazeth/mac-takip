@@ -150,12 +150,12 @@ class MainActivity : FlutterActivity() {
                     val address = addr.address
                     if (address is Inet4Address && !address.isLoopbackAddress) {
                         ip = address.hostAddress ?: ip
-                        prefixLength = addr.networkPrefixLength
-                        netmask = prefixToNetmask(addr.networkPrefixLength)
+                        prefixLength = addr.getNetworkPrefixLength()
+                        netmask = prefixToNetmask(addr.getNetworkPrefixLength())
                     }
                 }
                 for (route in props.routes) {
-                    val hop = route.nextHop
+                    val hop = route.getNextHop()
                     if (route.isDefaultRoute && hop is Inet4Address) {
                         gateway = hop.hostAddress ?: gateway
                     }
