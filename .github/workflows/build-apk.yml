@@ -52,7 +52,12 @@ jobs:
         run: flutter pub get
 
       - name: Analiz
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
+          status=${PIPESTATUS[0]}
+          grep -E "•" analyze.log | while IFS= read -r line; do echo "::error::$line"; done
+          exit $status
 
       - name: Testler
         run: flutter test

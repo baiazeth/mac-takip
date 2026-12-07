@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../mac_utils.dart';
+import '../models.dart';
 import '../oui.dart';
 import '../widgets.dart';
 

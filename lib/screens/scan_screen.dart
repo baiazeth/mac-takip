@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../mac_utils.dart';
+import '../models.dart';
 import '../widgets.dart';
 
 class ScanScreen extends StatefulWidget {
