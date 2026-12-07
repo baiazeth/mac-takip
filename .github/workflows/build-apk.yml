@@ -1,0 +1,109 @@
+name: Build Release APK
+
+# Her push'ta APK üretir (artifact). Etiket (v*) push'landığında veya
+# elle tetiklendiğinde GitHub Release oluşturup APK'ları ekler.
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release etiketi (örn: v1.0.0)"
+        required: false
+        default: "v1.0.0"
+      create_release:
+        description: "GitHub Release oluştur ve APK ekle"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repoyu al
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter kur (3.24.5 stable)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+          cache: true
+
+      - name: Sürümleri göster
+        run: |
+          flutter --version
+          java -version
+
+      - name: Bağımlılıkları al
+        run: flutter pub get
+
+      - name: Analiz
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Testler
+        run: flutter test
+
+      - name: Release APK derle (universal)
+        run: flutter build apk --release
+
+      - name: Release APK derle (ABI split)
+        run: flutter build apk --release --split-per-abi
+
+      - name: APK dosyalarını hazırla
+        id: prep
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/mac-takip-universal.apk
+          for f in build/app/outputs/flutter-apk/app-*-release.apk; do
+            abi=$(basename "$f" | sed -E 's/app-(.*)-release\.apk/\1/')
+            cp "$f" "dist/mac-takip-${abi}.apk"
+          done
+          ls -lh dist
+
+      - name: Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-takip-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: GitHub Release oluştur ve APK ekle
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: MAC Takip ${{ inputs.release_tag || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## MAC Takip
+
+            Wi-Fi ağındaki cihazları MAC adresleriyle tarayan, takip eden ve bilinmeyen cihazları bildiren Android uygulaması.
+
+            ### İndir ve kur
+            Telefonuna uygun APK dosyasını indir:
+            - **mac-takip-universal.apk** — her telefona uyar (önerilen)
+            - **mac-takip-arm64-v8a.apk** — çoğu modern Android telefon için daha küçük boyutlu sürüm
+
+            APK'yı indirdikten sonra dosyaya dokunup **"Bilinmeyen kaynaklardan kuruluma izin ver"** diyerek kurulumu tamamla.
+
+            ### Özellikler
+            - Wi-Fi ağ taraması: IP, MAC, üretici ve çevrimiçi durumu ile cihaz listesi
+            - Yeni/bilinmeyen cihaz tespitinde geçmiş kaydı ve bildirim
+            - Cihazlara özel ad verme, güvenilir işaretleme, takip listesi
+            - MAC adresi sorgulama (üretici/OUI, tür bilgisi)
+            - Olay geçmişi ve tarama sonuçlarını kopyalama
+          files: dist/*.apk

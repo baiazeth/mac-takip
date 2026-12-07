@@ -1,0 +1,18 @@
+name: mac_takip
+description: "MAC Takip - Wi-Fi ağındaki cihazları MAC adresleriyle tarayan, takip eden ve bilinmeyen cihazları bildiren uygulama."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
