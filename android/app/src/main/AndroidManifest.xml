@@ -1,21 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Ağ taraması ve Wi-Fi bilgileri için gerekli izinler -->
+    <!-- Canlı skor verisi için internet ve gol uyarı bildirimleri için gerekli izinler -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <!-- Eski Android sürümlerinde SSID okumak için gerekli -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Android 13+ : yerel ağ cihazlarına erişim -->
-    <uses-permission
-        android:name="android.permission.NEARBY_WIFI_DEVICES"
-        android:usesPermissionFlags="neverForLocation" />
-    <!-- Bilinmeyen cihaz uyarı bildirimleri için (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:label="MAC Takip"
+        android:label="Maç Takip"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

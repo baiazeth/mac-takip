@@ -1,27 +1,30 @@
-# MAC Takip
+# Maç Takip
 
-Flutter ile geliştirilmiş Android uygulaması: Bağlı olduğun Wi-Fi ağındaki
-cihazları **MAC adresleriyle** tarar, kaydeder ve yeni/bilinmeyen bir cihaz
-ağa bağlandığında haber verir.
+Flutter ile geliştirilmiş Android uygulaması: Süper Lig ve Avrupa liglerinden
+**canlı skorlar**, puan durumu, fikstür ve sonuçlar; takip ettiğin takımlar
+için gol ve maç başı/bitiş uyarıları.
 
 ## Özellikler
 
-- **Ağ taraması** — Modem/router, telefon, TV, kamera vb. cihazları IP adresi,
-  MAC adresi, üretici (OUI) ve çevrimiçi durumuyla listeler. Tarama, Android
-  tarafında `isReachable` + yaygın port denemeleriyle yapılır, MAC eşlemeleri
-  `/proc/net/arp` tablosundan okunur.
-- **Bilinmeyen cihaz uyarısı** — Daha önce görülmemiş bir cihaz ağda
-  belirdiğinde olay geçmişine eklenir ve bildirim gönderilir (izin verilirse).
-- **Cihaz yönetimi** — Cihaza özel ad verme, "güvenilir" işaretleme, takip
-  listesine alma, çevrimiçi/çevrimdışı takibi, ilk/son görülme ve görülme sayısı.
-- **MAC ile elle ekleme** — IP'sini bilmesen bile MAC adresini girerek bir
-  cihazı takip listesine ekleyebilirsin.
-- **MAC sorgulama** — Herhangi bir MAC adresinin üreticisini, OUI kodunu ve
-  türünü (unicast/multicast, yerel yönetilen/evrensel) gösterir.
-- **Geçmiş** — Bağlanma/ayrılma, IP değişimi, yeni cihaz gibi olayların günlüğü.
-- **Kendi ağ bilgilerin** — SSID, kendi IP/MAC adresin, ağ geçidi, alt ağ, DNS.
+- **Canlı maçlar** — Bugünün (veya seçtiğin günün) maçları lig lig gruplı listelenir;
+  canlı maçlarda dakika/devre bilgisi kırmızı rozetle gösterilir, skorlar
+  uygulama açıkken seçtiğin aralıkla (30 sn – 5 dk) otomatik yenilenir.
+- **Ligler** — Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1,
+  Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi ve daha fazlası. Her lig için
+  **puan durumu** (renkli bölge göstergeleriyle), **fikstür** (7 gün) ve
+  **sonuçlar** (7 gün).
+- **Maç detayı** — Goller (dakika + golü atan oyuncu), kartlar, maç
+  istatistikleri (topa sahip olma, şut, korner...), stadyum ve hakem bilgisi,
+  takımların son maç formları.
+- **Takım takibi** — Maç kartlarındaki ve puan durumundaki yıldıza dokunarak
+  takımını takip et. Takip sekmesinde favori takımların önümüzdeki maçları
+  ve tüm uyarı geçmişi listelenir.
+- **Uyarılar** — Gol olduğunda "GOL!" bildirimi; favori takımlarının maç
+  başı/bitişinde de haber verilir. İstersen uyarıları sadece favori
+  takımlarına filtreleyebilirsin.
 
-Veriler yalnızca telefonda (SharedPreferences) saklanır; internete gönderilmez.
+Veriler ESPN'in herkese açık skorboard API'sinden anlık çekilir (anahtar
+gerekmez). Favori takımların ve ayarların yalnızca telefonda saklanır.
 
 ## APK indir / kur
 
@@ -32,8 +35,7 @@ Her sürüm [Releases](../../releases) sayfasında APK olarak yayınlanır:
 
 APK'yı telefonuna indirip dosyaya dokunman ve kurulumda
 **"Bilinmeyen kaynaklardan kuruluma izin ver"** demen yeterli.
-(APK kişisel kullanım için debug anahtarıyla imzalıdır; Play Store'a çıkış
-için kendi keystore'unla imzalaman gerekir.)
+(APK kişisel kullanım için debug anahtarıyla imzalıdır.)
 
 ## Kendi APK'nı derle
 
@@ -52,38 +54,36 @@ flutter build apk --release --split-per-abi   # cihaz mimarisine göre APK'lar
 GitHub Actions üzerinden de otomatik derlenir: `.github/workflows/build-apk.yml`
 her push'ta artifact üretir; `v*` etiketi veya elle tetiklemede Release oluşturur.
 
-## Bilinen kısıtlamalar
+## Notlar
 
-- Android 6+ sürümlerinde sistem, uygulamanın **kendi MAC adresini**
-  `02:00:00:00:00:00` olarak gizleyebilir. Diğer cihazların MAC adresleri
-  ağ geçidinin ARP tablosundan okunur; bazı üretici ROM'larında `/proc/net/arp`
-  okunamayabilir, bu durumda cihazlar yalnızca IP adresiyle listelenir.
-- Telefonlar gizlilik için rastgele MAC adresi kullanabilir; aynı telefon
-  zaman zaman "yeni cihaz" gibi görünebilir. Cihazı **güvenilir** işaretlersen
-  tekrar uyarı vermez.
-- Tarama yalnızca bağlı olduğun Wi-Fi ağının /24 alt ağını tarar
-  (254 adres). Mobil veriyle tarama yapılamaz.
+- Gol uyarıları, uygulama **açıkken** yapılan periyodik yenilemelerle algılanır;
+  arka planda sürekli tarama yapılmaz (pil dostu). Bildirim için uygulamanın
+  bildirim iznine sahip olması gerekir.
+- Canlı dakika bilgisi ESPN'in yayınladığı veriye göre güncellenir; küçük
+  gecikmeler olabilir.
+- Takım adları ESPN'in verisindeki yazımla gösterilir (örn. "Besiktas").
 
 ## Proje yapısı
 
 ```
 lib/
-  main.dart            Uygulama kabuğu (tema, sekmeler)
-  app_state.dart       Durum yönetimi, tarama mantığı, kalıcılık
-  native_bridge.dart   Kotlin köprüsü (MethodChannel) + Dart yedekleri
-  models.dart          Cihaz / olay / Wi-Fi / ayar modelleri
-  mac_utils.dart       MAC ayrıştırma, sınıflandırma, Türkçe zaman
-  oui.dart             OUI üretici tablosu + cihaz türü tahmini
-  widgets.dart         Cihaz kartı, detay paneli, ekleme penceresi
+  main.dart                  Uygulama kabuğu (tema, sekmeler)
+  app_state.dart             Durum yönetimi, canlı takip, gol algılama, kalıcılık
+  espn_api.dart              ESPN API istemcisi + JSON ayrıştırma
+  native_bridge.dart         Depolama + bildirim köprüsü (MethodChannel)
+  models.dart                Lig / maç / takım / puan durumu / ayar modelleri
+  date_tr.dart               Türkçe tarih biçimlendirme
+  widgets.dart               Maç kartı, puan tablosu, takım logosu, rozetler
   screens/
-    scan_screen.dart   Tarama + filtreli cihaz listesi
-    devices_screen.dart Takip listesi / güvenilenler
-    history_screen.dart Olay geçmişi
-    tools_screen.dart  MAC sorgulama, bağlantı bilgisi, ayarlar
+    matches_screen.dart      Günlük maçlar + tarih/lig filtresi
+    leagues_screen.dart      Lig listesi + puan durumu/fikstür/sonuçlar
+    match_detail_screen.dart Maç detayı (goller, istatistikler)
+    favorites_screen.dart    Favori takımlar, yaklaşan maçlar, uyarı geçmişi
+    tools_screen.dart        Uyarı ayarları, yenileme aralığı
 android/app/src/main/kotlin/com/baiazeth/mac_takip/
-  MainActivity.kt      Wi-Fi bilgisi, ağ taraması, ARP, bildirim, depolama
+  MainActivity.kt            SharedPreferences depolama + bildirimler
 test/
-  mac_utils_test.dart  Birim testler
+  football_test.dart         Ayrıştırma + gol algılama birim testleri
 ```
 
 Uygulama kimliği: `com.baiazeth.mac_takip` · Harici paket bağımlılığı yoktur
