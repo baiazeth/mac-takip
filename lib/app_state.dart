@@ -204,15 +204,15 @@ class AppState extends ChangeNotifier {
     try {
       wifi = await _bridge.getWifiInfo();
       final base = wifi.scanBase;
-      final displayBase = base.replaceAll('.', '.');
-      scanStatus = 'Ağ taranıyor: ${displayBase}0/24';
+      scanStatus = 'Ağ taranıyor: ${base}0/24';
       notifyListeners();
 
       final foundByIp = <String, ScannedDevice>{};
       const chunkStarts = [1, 65, 129, 193];
       for (var i = 0; i < chunkStarts.length; i++) {
         final start = chunkStarts[i];
-        scanStatus = 'Ağ taranıyor: $base$start-$((start + 63).clamp(1, 254))';
+        scanStatus =
+            'Ağ taranıyor: $base$start-${(start + 63).clamp(1, 254)}';
         notifyListeners();
         final chunk = await _bridge.scanChunk(base, start, 64);
         for (final device in chunk) {
